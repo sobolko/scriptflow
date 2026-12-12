@@ -1,0 +1,198 @@
+  <script>
+    var API_KEY = 'sk-or-vis-7e816f-d49ad659c024c20662a68537b9bebb20708714a44246edd98dad8f465e3770b0';
+    var BOT_URL = 'https://t.me';
+    var DAILY_LIMIT = 5;
+    var mode = 't', tpT = null, spd = 2;
+
+    function getUsage() {
+      var today = new Date().toDateString();
+      var d = JSON.parse(localStorage.getItem('sf_daily') || '{}');
+      if (d.date !== today) {
+        d = { date: today, count: 0 };
+        localStorage.setItem('sf_daily', JSON.stringify(d));
+      }
+      return d;
+    }
+
+    function updateLimitUI() {
+      var el = document.getElementById('limit-info');
+      var plan = localStorage.getItem('sf_plan');
+      if (plan === 'max') {
+        el.innerHTML = '👑 Подписка активна: <b style="color:#34d399">Безлимит (MAX)</b>';
+      } else if (plan === 'pro') {
+        el.innerHTML = '👑 Подписка активна: <b style="color:#a78bfa">Pro Creator</b>';
+      } else {
+        var left = Math.max(0, DAILY_LIMIT - getUsage().count);
+        el.innerHTML = 'Бесплатных попыток сегодня: <b style="color:#a78bfa">' + left + ' из ' + DAILY_LIMIT + '</b>';
+      }
+    }
+
+    function checkKey(k) {
+      var parts = k.split('-');
+      if (parts.length !== 3) return null;
+      var type = parts[0];
+      var num = parseInt(parts[1], 10);
+      var sig = parseInt(parts[2], 10);
+      if ((type !== 'PRO' && type !== 'MAX') || isNaN(num) || isNaN(sig)) return null;
+      var expected = (num * 7 + (type === 'MAX' ? 31 : 13)) % 89 + 10;
+      return sig === expected ? type.toLowerCase() : null;
+    }
+
+    function activatePro() {
+      var code = document.getElementById('promo-inp').value.trim().toUpperCase();
+      var validPlan = checkKey(code);
+      if (validPlan) {
+        localStorage.setItem('sf_plan', validPlan);
+        localStorage.setItem('sf_pro', '1');
+        updateLimitUI();
+        alert('Код принят! Активирован тариф: ' + (validPlan === 'max' ? 'Безлимит' : 'Pro Creator'));
+        tab('g');
+      } else {
+        alert('Неверный код. Получите ключ в боте @scriptflow_pay_bot');
+      }
+    }
+
+    function setPlan(idx) {
+      [0, 1, 2].forEach(function(i) {
+        document.getElementById('pl-' + i).classList.toggle('active', i === idx);
+        document.getElementById('st-' + i).textContent = i === idx ? '• Выбран' : '';
+      });
+      if (idx === 1) window.location.href = BOT_URL + '?start=pro';
+      if (idx === 2) window.location.href = BOT_URL + '?start=max';
+    }
+
+    function setM(m) {
+      mode = m;
+      document.getElementById('m1').style.cssText = m === 't' ? 'background:#7c3aed;color:#fff' : 'background:transparent;color:#9ca3af';
+      document.getElementById('m2').style.cssText = m === 'c' ? 'background:#7c3aed;color:#fff' : 'background:transparent;color:#9ca3af';
+      document.getElementById('box-t').classList.toggle('hidden', m !== 't');
+      document.getElementById('box-c').classList.toggle('hidden', m !== 'c');
+      document.getElementById('res-box').classList.add('hidden');
+      document.getElementById('err').classList.add('hidden');
+    }
+
+    function tab(p) {
+      ['g', 'h', 'p'].forEach(function(x) {
+        document.getElementById('pg-' + x).classList.toggle('hidden', p !== x);
+        document.getElementById('n' + x).className = p === x ? 'act' : '';
+      });
+      if (p === 'h') upd();
+    }
+
+    function clearHist() {
+      localStorage.removeItem('sh');
+      upd();
+    }
+
+    function copyRes(b) {
+      navigator.clipboard.writeText(document.getElementById('res').textContent);
+      b.textContent = '✅ Готово';
+      setTimeout(function() { b.textContent = '📋 Копировать'; }, 1500);
+    }
+
+    function upd() {
+      var raw = localStorage.getItem('sh');
+      var a = raw ? JSON.parse(raw) : [];
+      document.getElementById('cnt').textContent = a.length;
+      document.getElementById('hlist').innerHTML = a.map(function(x) {
+        return '<div class="card"><div style="font-size:12px;color:#a78bfa;font-weight:700">' + x.t + ' • ' + x.g + '</div><div class="res-txt">' + x.r + '</div></div>';
+      }).join('') || '<div style="color:#6b7280;text-align:center;padding:20px">История пуста</div>';
+    }
+
+    function chgSpd(d) {
+      spd = Math.max(1, Math.min(8, spd + d));
+      document.getElementById('spd-val').textContent = spd;
+    }
+
+    function openTP() {
+      var v = document.getElementById('tp-view');
+      v.textContent = document.getElementById('res').textContent;
+      v.scrollTop = 0;
+      document.getElementById('tp-modal').classList.remove('hidden');
+    }
+
+    function toggleTP() {
+      var b = document.getElementById('tp-play'), v = document.getElementById('tp-view');
+      if (tpT) {
+        clearInterval(tpT);
+        tpT = null;
+        b.textContent = '▶️ Старт';
+      } else {
+        b.textContent = '⏸ Пауза';
+        tpT = setInterval(function() { v.scrollTop += spd; }, 30);
+      }
+    }
+
+    function closeTP() {
+      if (tpT) {
+        clearInterval(tpT);
+        tpT = null;
+        document.getElementById('tp-play').textContent = '▶️ Старт';
+      }
+      document.getElementById('tp-modal').classList.add('hidden');
+    }
+
+    async function run() {
+      var isPro = localStorage.getItem('sf_pro') === '1';
+      var usage = getUsage();
+      if (!isPro && usage.count >= DAILY_LIMIT) {
+        alert('Бесплатные 5 сценариев на сегодня закончились! Выберите тариф.');
+        tab('p');
+        return;
+      }
+      var t = (mode === 't' ? document.getElementById('inp-t') : document.getElementById('inp-c')).value.trim();
+      var g = document.getElementById('goal').value, err = document.getElementById('err'), btn = document.getElementById('btn');
+      err.classList.add('hidden');
+      if (!t) {
+        err.textContent = mode === 't' ? 'Напиши тему видео!' : 'Вставь ссылку или описание ролика!';
+        err.classList.remove('hidden');
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = '⏳ Пишем сценарий...';
+      var pr = mode === 't'
+        ? 'Напиши разговорный сценарий для Reels/Shorts на 45 сек на русском. Тема: ' + t + '. Цель: ' + g + '. Структура: 1. ХУК (3 сек) 2. ОСНОВНАЯ ЧАСТЬ 3. ПРИЗЫВ К ДЕЙСТВИЮ'
+        : 'Сделай новый уникальный сценарий для Reels/Shorts на основе ролика конкурента: ' + t + '. Цель: ' + g + '. Структура: 1. РАЗБОР ПОЧЕМУ ЗАЛЕТЕЛО 2. НОВЫЙ ХУК 3. ОСНОВНОЙ ТЕКСТ 4. ПРИЗЫВ К ДЕЙСТВИЮ';
+
+      try {
+        var r = await fetch('https://vsegpt.ru', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + API_KEY
+          },
+          body: JSON.stringify({
+            model: 'openai/gpt-4o-mini',
+            messages: [{ role: 'user', content: pr }]
+          })
+        });
+        if (!r.ok) throw new Error('Ошибка ' + r.status + ': ' + await r.text());
+        var d = await r.json();
+        var first = d.choices && d.choices.at(0);
+        var out = (first && first.message && first.message.content) || 'Пусто';
+        document.getElementById('res').textContent = out;
+        document.getElementById('res-box').classList.remove('hidden');
+        var raw = localStorage.getItem('sh');
+        var a = raw ? JSON.parse(raw) : [];
+        a.unshift({ t: t, g: g, r: out });
+        localStorage.setItem('sh', JSON.stringify(a.slice(0, 20)));
+        upd();
+        if (!isPro) {
+          usage.count += 1;
+          localStorage.setItem('sf_daily', JSON.stringify(usage));
+          updateLimitUI();
+        }
+      } catch (e) {
+        err.textContent = e.message;
+        err.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '✨ Сгенерировать сценарий';
+      }
+    }
+
+    upd();
+    updateLimitUI();
+  </script>
+</body>
+</html>
