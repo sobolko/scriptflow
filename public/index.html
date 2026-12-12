@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ScriptFlow</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header>
+    <div class="logo">⚡ ScriptFlow</div>
+    <nav>
+      <button id="ng" class="act" data-action="generator">Генератор</button>
+      <button id="nh" data-action="history">История (<span id="cnt">0</span>)</button>
+    </nav>
+  </header>
+
+  <main id="pg-g">
+    <p>Учебный проект. Не вводи личные данные. Ссылки на видео приложение не открывает. История хранится в этом браузере.</p>
+    <div class="tabs">
+      <button id="m1" class="act" data-action="topic-mode">✍️ По теме</button>
+      <button id="m2" data-action="competitor-mode" style="background:transparent;color:#9ca3af">🔎 По конкуренту</button>
+    </div>
+    <div class="card">
+      <div id="box-t"><textarea maxlength="2000" id="inp-t" aria-label="Тема видео" rows="3" placeholder="О чём видео? Например: 3 ошибки новичка в беге..."></textarea></div>
+      <div id="box-c" class="hidden"><textarea maxlength="2000" id="inp-c" aria-label="Описание ролика" rows="3" placeholder="Опиши ролик конкурента или вставь его расшифровку..."></textarea></div>
+      <select id="goal" aria-label="Цель видео">
+        <option value="Вирусный охват">🔥 Цель: Вирусный охват</option>
+        <option value="Продажа продукта">💰 Цель: Продажа продукта</option>
+        <option value="Вовлечение аудитории">💬 Цель: Вовлечение аудитории</option>
+      </select>
+      <div id="limit-info" style="font-size:12px;color:#9ca3af;text-align:center"></div>
+      <button id="btn" class="btn-main" data-action="generate">✨ Сгенерировать сценарий</button>
+      <div id="err" role="alert" class="err hidden"></div>
+    </div>
+    <div id="res-box" class="card hidden">
+      <div class="res-head">
+        <span style="font-size:14px;font-weight:700">Готовый сценарий</span>
+        <div class="row">
+          <button class="tp-btn" data-action="open-teleprompter">📺 Телесуфлёр</button>
+          <button class="sm-btn" data-action="copy">📋 Копировать</button>
+        </div>
+      </div>
+      <div id="res" aria-live="polite" class="res-txt"></div>
+    </div>
+  </main>
+
+  <div id="pg-h" class="hidden" style="max-width:560px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:12px">
+    <div class="res-head">
+      <span style="font-weight:700">Сохранённые сценарии</span>
+      <button data-action="clear-history" style="background:none;border:none;color:#f87171;font-size:12px;cursor:pointer">Очистить</button>
+    </div>
+    <div id="hlist" style="display:flex;flex-direction:column;gap:10px"></div>
+  </div>
+
+  <div id="tp-modal" class="hidden">
+    <div class="tp-bar">
+      <div class="row">
+        <button id="tp-play" class="tp-btn" data-action="play-pause">▶️ Старт</button>
+        <button class="sm-btn" data-action="slower">-</button>
+        <span style="font-size:13px;font-weight:600">Скорость: <span id="spd-val">2</span></span>
+        <button class="sm-btn" data-action="faster">+</button>
+      </div>
+      <button class="sm-btn" style="background:#ef4444" data-action="close-teleprompter">✕ Закрыть</button>
+    </div>
+    <div id="tp-view"></div>
+  </div>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>
